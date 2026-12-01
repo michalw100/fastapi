@@ -338,12 +338,15 @@ def test_nested_router_added_after_parent_inclusion_is_live():
     app = FastAPI()
     app.include_router(parent_router, prefix="/api")
     parent_router.include_router(child_router, prefix="/child", tags=["child"])
+    client = TestClient(app)
+
+    first_schema = client.get("/openapi.json").json()
+    assert "/api/child/items" not in first_schema["paths"]
 
     @child_router.get("/items")
     def read_items():
         return ["item"]
 
-    client = TestClient(app)
     response = client.get("/api/child/items")
 
     assert response.status_code == 200
@@ -354,11 +357,6 @@ def test_nested_router_added_after_parent_inclusion_is_live():
 
 def test_repeated_deep_inclusions_handle_all_concrete_paths():
     shared_router = APIRouter()
-
-    @shared_router.get("/items")
-    def read_items():
-        return []
-
     parent_router = APIRouter()
     parent_router.include_router(shared_router, prefix="/a")
     parent_router.include_router(shared_router, prefix="/b")
@@ -368,6 +366,13 @@ def test_repeated_deep_inclusions_handle_all_concrete_paths():
     app.include_router(parent_router, prefix="/v2")
 
     client = TestClient(app)
+    first_schema = client.get("/openapi.json").json()
+    assert first_schema["paths"] == {}
+
+    @shared_router.get("/items")
+    def read_items():
+        return []
+
     paths = ["/v1/a/items", "/v1/b/items", "/v2/a/items", "/v2/b/items"]
     for path in paths:
         response = client.get(path)
