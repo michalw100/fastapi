@@ -118,6 +118,19 @@ def test_explicit_options_override_pydantic_validation_metadata():
     ]
 
 
+def test_alias_none_does_not_override_pydantic_field_alias():
+    app = FastAPI()
+
+    @app.post("/")
+    def read_value(value: Annotated[str, Field(alias="item-query"), Query(alias=None)]):
+        return value
+
+    client = TestClient(app)
+    response = client.post("/", params={"item-query": "sentinel"})
+    assert response.status_code == 200
+    assert response.json() == "sentinel"
+
+
 @pytest.mark.parametrize("parameter", [Path, Query, Header, Cookie, Body, Form])
 @pytest.mark.parametrize("value,expected_status", [("ABC", 200), ("xyz", 422)])
 def test_compiled_pattern(parameter, value, expected_status):
