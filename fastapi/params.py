@@ -130,6 +130,8 @@ class Param(FieldInfo):  # type: ignore[misc]  # ty: ignore[subclass-of-final-cl
                 "json_schema_extra": json_schema_extra,
             }
         )
+        if alias is not _Unset:
+            kwargs["alias"] = alias
         kwargs["pattern"] = pattern or regex
 
         use_kwargs = {k: v for k, v in kwargs.items() if v is not _Unset}
@@ -602,6 +604,8 @@ class Body(FieldInfo):  # type: ignore[misc]  # ty: ignore[subclass-of-final-cla
                 "json_schema_extra": json_schema_extra,
             }
         )
+        if alias is not _Unset:
+            kwargs["alias"] = alias
         kwargs["pattern"] = pattern or regex
 
         use_kwargs = {k: v for k, v in kwargs.items() if v is not _Unset}
