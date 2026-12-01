@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from typing import Annotated, cast
 
 import pytest
-from fastapi import APIRouter, Body, Depends, FastAPI, Request, Security
+from fastapi import APIRouter, Body, Depends, FastAPI, Query, Request, Security
 from fastapi.exceptions import FastAPIError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
@@ -313,6 +313,33 @@ def test_live_route_addition_uses_include_metadata_for_runtime_and_openapi():
     operation = client.get("/openapi.json").json()["paths"]["/api/later"]["get"]
     assert operation["tags"] == ["included"]
     assert operation["responses"]["418"] == {"description": "Teapot"}
+
+
+def test_live_route_addition_uses_include_dependency_overrides_provider():
+    calls: list[str | None] = []
+
+    def original_dependency(value: str = Query(...)):
+        calls.append(value)
+        return value
+
+    def override_dependency():
+        calls.append("override")
+        return "override"
+
+    router = APIRouter()
+    app = FastAPI()
+    app.include_router(router, prefix="/api")
+
+    @router.get("/later")
+    def read_later(value: str = Depends(original_dependency)):
+        return {"value": value}
+
+    app.dependency_overrides[original_dependency] = override_dependency
+    response = TestClient(app).get("/api/later")
+
+    assert response.status_code == 200
+    assert response.json() == {"value": "override"}
+    assert calls == ["override"]
 
 
 def test_openapi_cache_updates_after_live_route_addition():
